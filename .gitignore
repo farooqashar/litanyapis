@@ -1,1 +1,14 @@
 .DS_Store
+
+# Python virtualenvs and caches
+bin/
+lib/
+include/
+pyvenv.cfg
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local secrets
+.env

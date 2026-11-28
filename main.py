@@ -1,9 +1,15 @@
 from flask import Flask, jsonify, request, render_template
 import random
 
+import os
+
 import requests 
 import json
 
+# API keys come from the environment (see .env.example). NASA's public
+# DEMO_KEY works without setup, with a low hourly limit.
+NASA_API_KEY = os.environ.get("NASA_API_KEY", "DEMO_KEY")
+URLSCAN_API_KEY = os.environ.get("URLSCAN_API_KEY")
 
 app = Flask( 
 	__name__,
@@ -21,7 +27,7 @@ def page_not_found(e):
 
 @app.route('/nasa')
 def mars():
-  response = requests.get("https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/photos?sol=1000&api_key=faRn6vfvjvAmibI3UeuCfdYb3S4BFBP7rAPSfsu2")
+  response = requests.get("https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/photos?sol=1000", params={"api_key": NASA_API_KEY})
 
   python_dict = json.loads(response.content)
   url_pic = python_dict['photos'][0]['img_src']
@@ -86,11 +92,12 @@ def animequotes():
 @app.route('/urlscan')
 def urlscan():
 
-  api_key = '79a42f7a-b223-468b-8247-bf19e2165d14'
+  if not URLSCAN_API_KEY:
+    return "urlscan isn't configured yet: set URLSCAN_API_KEY to use this page.", 503
   url = "https://web.mit.edu/"
 
   #Submission 
-  headers = {'API-Key':api_key,'Content-Type':'application/json'}
+  headers = {'API-Key':URLSCAN_API_KEY,'Content-Type':'application/json'}
   data = {"url": url, "visibility": "public"}
   requests.post('https://urlscan.io/api/v1/scan/',headers=headers, data=json.dumps(data))
   uuid = "663a6001-8448-4368-b150-bff014d3c4a0"
