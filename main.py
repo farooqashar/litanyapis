@@ -89,22 +89,24 @@ def animequotes():
 
   return render_template('animequotes.html',all_data = all_data)
 
+# Stored public scan of https://web.mit.edu/. The page only reads this result;
+# it never submits new scans, so visitors can't spend the owner's scan quota.
+URLSCAN_RESULT_UUID = "663a6001-8448-4368-b150-bff014d3c4a0"
+_urlscan_result = None
+
 @app.route('/urlscan')
 def urlscan():
+  global _urlscan_result
 
   if not URLSCAN_API_KEY:
     return "urlscan isn't configured yet: set URLSCAN_API_KEY to use this page.", 503
-  url = "https://web.mit.edu/"
 
-  #Submission 
-  headers = {'API-Key':URLSCAN_API_KEY,'Content-Type':'application/json'}
-  data = {"url": url, "visibility": "public"}
-  requests.post('https://urlscan.io/api/v1/scan/',headers=headers, data=json.dumps(data))
-  uuid = "663a6001-8448-4368-b150-bff014d3c4a0"
-
-  #Result
-  submission_response = requests.get(f'https://urlscan.io/api/v1/result/{uuid}')
-  python_dict = json.loads(submission_response.content)
+  # A finished scan result never changes, so fetch it once per process.
+  if _urlscan_result is None:
+    response = requests.get(f'https://urlscan.io/api/v1/result/{URLSCAN_RESULT_UUID}/', headers={'API-Key': URLSCAN_API_KEY}, timeout=10)
+    response.raise_for_status()
+    _urlscan_result = json.loads(response.content)
+  python_dict = _urlscan_result
 
   malicious = python_dict["verdicts"]["overall"]["malicious"]
   
